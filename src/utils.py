@@ -10,6 +10,10 @@ def get_category(extension: str) -> str:
             return category
     return "Others"
 
+def is_plain_name(name: str) -> bool:
+    """Check that a name stays in its folder, unlike "../x", "a/b" or "/x"."""
+    return name not in ("", "..") and Path(name).name == name
+
 def get_unique_name(target_dir: Path, filename: str, taken: Iterable[str] = ()) -> str:
     """Generate a unique filename by appending _1, _2, etc. if needed.
 

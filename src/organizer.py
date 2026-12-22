@@ -3,6 +3,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import DefaultDict, List, Set, Tuple
 from src.config import CATEGORIES
+from src.undo import save_moves
 from src.utils import get_category, get_unique_name
 
 logger = logging.getLogger(__name__)
@@ -44,6 +45,7 @@ class FileOrganizer:
 
     def execute(self) -> None:
         """Execute the planned actions."""
+        moved = 0
         failed = 0
         for source, destination in self.actions:
             if self.dry_run:
@@ -63,6 +65,17 @@ class FileOrganizer:
                 print(f"Could not move {source.name}: {error}")
                 continue
 
+            try:
+                # Recorded after each move, so a run that is cut short can still be undone
+                save_moves(self.target_dir, [(source, destination)], append=moved > 0)
+            except OSError as error:
+                # Without a record this file could not be undone later, so put it back and stop
+                destination.rename(source)
+                logger.error(f"Stopped, because the undo record could not be written: {error}")
+                print(f"Stopped, because the undo record could not be written: {error}")
+                break
+
+            moved += 1
             logger.info(f"Moved {source} to {destination}")
             print(f"Moved {source.name} to {destination.parent.name}/{destination.name}")
 

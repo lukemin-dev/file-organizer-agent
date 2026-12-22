@@ -1,6 +1,7 @@
 import pytest
 from pathlib import Path
 from src.organizer import FileOrganizer
+from src.undo import RECORD_NAME
 
 class TestIntegration:
     def test_full_organization_workflow_dry_run(self, sample_files):
@@ -49,9 +50,9 @@ class TestIntegration:
         
         assert len(moved_files) == 10
         
-        # Verify original directory is empty of files
-        original_files = [f for f in sample_files.iterdir() if f.is_file()]
-        assert len(original_files) == 0
+        # Verify only the undo record is left in the original directory
+        original_files = [f.name for f in sample_files.iterdir() if f.is_file()]
+        assert original_files == [RECORD_NAME]
     
     def test_category_directories_created(self, sample_files):
         """Test that appropriate category directories are created."""

@@ -344,15 +344,23 @@ rm -f logs/*.log
 
 ### 10. Undo Operation Test
 
-**Objective:** Test ability to undo organization (manual process).
+**Objective:** Test putting the files back with `--undo`.
 
 **Steps:**
-1. Organize files
-2. Manually move files back to root directory
-3. Verify structure is restored
+1. Organize files with `--apply`
+2. Preview the undo and check that nothing has moved yet:
+   ```bash
+   python -m src.main --target test_downloads --undo
+   ```
+3. Put the files back:
+   ```bash
+   python -m src.main --target test_downloads --undo --apply
+   ```
+4. Run step 3 again
 
 **Expected Results:**
-- Manual undo works correctly
+- Step 3 puts every file back under its original name
+- Step 4 prints `Nothing to undo.`
 
 ## Automated Test Execution
 
