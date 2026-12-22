@@ -142,6 +142,29 @@ class TestFileOrganizer:
                 mock_logger.error.assert_called_once()
                 assert organizer.actions == []
 
+    def test_execute_continues_when_a_file_cannot_be_moved(self, temp_dir, capsys):
+        """One locked file should not stop the others."""
+        for name in ["locked.jpg", "report.pdf", "table.csv"]:
+            (temp_dir / name).write_text("content")
+
+        organizer = FileOrganizer(temp_dir, dry_run=False)
+        organizer.scan_and_plan()
+
+        real_rename = Path.rename
+
+        def rename(self, target):
+            if self.name == "locked.jpg":
+                raise PermissionError("file is in use")
+            return real_rename(self, target)
+
+        with patch.object(Path, "rename", rename):
+            organizer.execute()
+
+        assert (temp_dir / "locked.jpg").exists()
+        assert (temp_dir / "PDF" / "report.pdf").exists()
+        assert (temp_dir / "Data" / "table.csv").exists()
+        assert "Could not move locked.jpg: file is in use" in capsys.readouterr().out
+
     def test_execute_creates_category_directories(self, temp_dir):
         """Test that execute creates category directories."""
         pdf_file = temp_dir / "test.pdf"

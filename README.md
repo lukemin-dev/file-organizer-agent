@@ -60,6 +60,7 @@ Would move data.csv to Data/data.csv
 - Files inside subfolders are left alone.
 - So are hidden files, such as `.DS_Store`.
 - If the name is already taken, the file gets a number, like `report_1.pdf`. Nothing is overwritten.
+- If a file can't be moved, for example because another program has it open, it's skipped and reported. The rest still move.
 - Every move is written to `logs/organizer.log`.
 
 You can change the folders, extensions, and default target in `src/config.py`.

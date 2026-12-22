@@ -1,5 +1,4 @@
 import logging
-import shutil
 from collections import defaultdict
 from pathlib import Path
 from typing import DefaultDict, List, Set, Tuple
@@ -45,16 +44,30 @@ class FileOrganizer:
 
     def execute(self) -> None:
         """Execute the planned actions."""
+        failed = 0
         for source, destination in self.actions:
             if self.dry_run:
                 logger.info(f"DRY RUN: Would move {source} to {destination}")
                 print(f"Would move {source.name} to {destination.parent.name}/{destination.name}")
-            else:
+                continue
+
+            try:
                 # Create category directory if it doesn't exist
                 destination.parent.mkdir(exist_ok=True)
-                shutil.move(str(source), str(destination))
-                logger.info(f"Moved {source} to {destination}")
-                print(f"Moved {source.name} to {destination.parent.name}/{destination.name}")
+                # shutil.move falls back to copying, which can leave two copies of a locked file
+                source.rename(destination)
+            except OSError as error:
+                # One file that cannot be moved should not stop the rest
+                failed += 1
+                logger.error(f"Could not move {source}: {error}")
+                print(f"Could not move {source.name}: {error}")
+                continue
+
+            logger.info(f"Moved {source} to {destination}")
+            print(f"Moved {source.name} to {destination.parent.name}/{destination.name}")
+
+        if failed:
+            logger.warning(f"{failed} of {len(self.actions)} files could not be moved.")
 
     def get_summary(self) -> str:
         """Get a summary of the actions."""
