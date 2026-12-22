@@ -6,7 +6,7 @@ English | [한국어](README.ko.md) | [日本語](README.ja.md)
 
 A command-line tool that sorts a messy folder, such as Downloads, by file type.
 
-A tool that moves files is hard to undo once it goes wrong. So by default it only shows where each file would go, and nothing moves until you add `--apply`.
+A tool that moves files is hard to undo once it goes wrong. So by default it only shows where each file would go, and nothing moves until you add `--apply`. If you don't like the result, `--undo` puts the files back.
 
 ## Usage
 
@@ -24,6 +24,12 @@ python -m src.main --target ~/Desktop/files
 
 # Move the files
 python -m src.main --target ~/Desktop/files --apply
+
+# See what undoing the last run would do
+python -m src.main --target ~/Desktop/files --undo
+
+# Put the files back
+python -m src.main --target ~/Desktop/files --undo --apply
 ```
 
 The output looks like this. I left out the timestamped log lines.
@@ -65,6 +71,23 @@ Would move data.csv to Data/data.csv
 
 You can change the folders, extensions, and default target in `src/config.py`.
 
+## Undo
+
+`--undo` puts back the files that the last `--apply` run moved. Like a normal run, it only shows the plan until you add `--apply`.
+
+```text
+Moved PDF/report_1.pdf back to report.pdf
+Skipped Images/photo.jpg: photo.jpg already exists
+Moved Data/data.csv back to data.csv
+...
+```
+
+- If a new file has taken the old name, or the sorted file is gone, it's skipped and reported. Nothing is overwritten.
+- Skipped files stay on record. Free the old name and run it again, and only those files are put back. Once everything is back, it says `Nothing to undo.`
+- The record is `.file-organizer-undo.jsonl` in the sorted folder, so each folder can be undone separately. The next `--apply` that moves files replaces it.
+- Each move is recorded as it happens. If you stop a run halfway, you can still undo what it has moved.
+- Folders made while sorting are not deleted, even if they end up empty.
+
 ## Tests
 
 ```bash
@@ -76,7 +99,6 @@ GitHub Actions runs the same tests. Steps for checking by hand are in [MANUAL_TE
 
 ## Not there yet
 
-- Undo. If a file ends up in the wrong place, you have to move it back using the log.
 - A config file for the sorting rules. For now you have to edit the code.
 
 ## How it was built

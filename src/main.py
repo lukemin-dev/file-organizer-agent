@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 from src.config import DEFAULT_TARGET
 from src.organizer import FileOrganizer
+from src.undo import undo_last_run
 
 def setup_logging(log_file: Path) -> None:
     """Setup logging to file and console."""
@@ -33,7 +34,12 @@ def main():
     parser.add_argument(
         "--apply",
         action="store_true",
-        help="Apply the organization (default is dry-run mode)"
+        help="Really move the files (default is dry-run mode)"
+    )
+    parser.add_argument(
+        "--undo",
+        action="store_true",
+        help="Put back the files that the last --apply run moved (add --apply to really move them)"
     )
 
     args = parser.parse_args()
@@ -42,9 +48,13 @@ def main():
     setup_logging(log_file)
 
     logger = logging.getLogger(__name__)
-    logger.info(f"Starting file organizer on {args.target}, apply={args.apply}")
+    logger.info(f"Starting file organizer on {args.target}, apply={args.apply}, undo={args.undo}")
 
     dry_run = not args.apply
+    if args.undo:
+        undo_last_run(args.target, dry_run=dry_run)
+        return
+
     organizer = FileOrganizer(args.target, dry_run=dry_run)
 
     organizer.scan_and_plan()
