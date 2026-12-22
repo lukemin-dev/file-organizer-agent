@@ -182,6 +182,33 @@ class TestIntegration:
         assert (temp_dir / "Code").exists()
         assert (temp_dir / "Data").exists()
     
+    def test_numbered_names_do_not_overwrite_each_other(self, temp_dir):
+        """a.txt becomes a_1.txt, so an existing a_1.txt needs another number."""
+        (temp_dir / "Docs").mkdir()
+        (temp_dir / "Docs" / "a.txt").write_text("already sorted")
+        (temp_dir / "a.txt").write_text("new")
+        (temp_dir / "a_1.txt").write_text("old")
+        
+        organizer = FileOrganizer(temp_dir, dry_run=False)
+        organizer.scan_and_plan()
+        organizer.execute()
+        
+        contents = sorted(p.read_text() for p in (temp_dir / "Docs").iterdir())
+        assert contents == ["already sorted", "new", "old"]
+    
+    def test_names_that_differ_by_case_are_both_kept(self, temp_dir):
+        """Report.txt must not replace report.txt on Windows or macOS."""
+        (temp_dir / "Docs").mkdir()
+        (temp_dir / "Docs" / "Report.txt").write_text("already sorted")
+        (temp_dir / "report.txt").write_text("new")
+        
+        organizer = FileOrganizer(temp_dir, dry_run=False)
+        organizer.scan_and_plan()
+        organizer.execute()
+        
+        names = sorted(p.name for p in (temp_dir / "Docs").iterdir())
+        assert names == ["Report.txt", "report_1.txt"]
+    
     def test_integration_with_main_module(self, temp_dir, capsys):
         """Test integration by calling main module functions."""
         from src.main import main

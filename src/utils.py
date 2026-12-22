@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Iterable
 from src.config import CATEGORIES
 
 def get_category(extension: str) -> str:
@@ -9,8 +10,13 @@ def get_category(extension: str) -> str:
             return category
     return "Others"
 
-def get_unique_name(target_dir: Path, filename: str) -> str:
-    """Generate a unique filename by appending _1, _2, etc. if needed."""
+def get_unique_name(target_dir: Path, filename: str, taken: Iterable[str] = ()) -> str:
+    """Generate a unique filename by appending _1, _2, etc. if needed.
+
+    taken holds names already given to other files in the same run.
+    Names are compared without case because Windows and macOS usually treat
+    Test.txt and test.txt as the same file.
+    """
     # For hidden files (starting with .), don't treat the first . as extension separator
     if filename.startswith('.') and filename.count('.') == 1:
         # Hidden file with no extension
@@ -23,15 +29,13 @@ def get_unique_name(target_dir: Path, filename: str) -> str:
         stem = filename
         suffix = ""
     
-    # Get existing filenames (case sensitive)
-    if not target_dir.exists():
-        return filename
-    
-    existing_names = {p.name for p in target_dir.iterdir() if p.is_file()}
-    
+    used_names = {name.casefold() for name in taken}
+    if target_dir.exists():
+        used_names.update(p.name.casefold() for p in target_dir.iterdir())
+
     counter = 1
     unique_name = filename
-    while unique_name in existing_names:
+    while unique_name.casefold() in used_names:
         unique_name = f"{stem}_{counter}{suffix}"
         counter += 1
     return unique_name
