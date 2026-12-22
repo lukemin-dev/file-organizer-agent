@@ -1,297 +1,87 @@
 # File Organizer Agent
 
-[English](README.md) | [한국어](README.ko.md) | [日本語](README.ja.md)
+[![CI](https://github.com/lukemin-dev/file-organizer-agent/actions/workflows/ci.yml/badge.svg)](https://github.com/lukemin-dev/file-organizer-agent/actions/workflows/ci.yml)
 
-파일 확장자를 기반으로 디렉토리의 파일을 자동으로 분류하고 정리하는 Python 기반 도구입니다. 이 도구는 유사한 파일을 적절한 카테고리 폴더로 그룹화하여 깨끗하고 구조화된 파일 시스템을 유지하는 데 도움이 됩니다.
+[English](README.md) | 한국어 | [日本語](README.ja.md)
 
-이 프로젝트는 AI 에이전트 기반 워크플로우를 활용하여 기획, 구현, 검토, 테스트, 문서화 단계를 나누어 개발되었습니다.
+다운로드 폴더처럼 파일이 뒤섞인 폴더를 종류별로 나눠 주는 명령줄 도구입니다.
 
-## 기능
-
-- **자동 파일 분류**: 파일 확장자를 기반으로 미리 정의된 카테고리로 파일을 정리
-- **드라이런 모드**: 적용하기 전에 정리 변경 사항을 미리보기
-- **중복 처리**: 파일명에 번호를 추가하여 중복 파일명을 자동으로 처리
-- **종합 로깅**: 모든 작업을 파일과 콘솔에 기록
-- **명령줄 인터페이스**: 유연한 옵션이 있는 간단하고 직관적인 CLI
-- **확장 가능한 카테고리**: 새로운 파일 카테고리와 확장자를 쉽게 추가
-- **크로스 플랫폼**: Windows, macOS, Linux에서 작동
-
-### 지원되는 카테고리
-
-- **PDF**: `.pdf`
-- **Slides**: `.pptx`, `.ppt`, `.odp`
-- **Docs**: `.docx`, `.doc`, `.odt`, `.txt`
-- **Images**: `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tiff`
-- **Installers**: `.exe`, `.msi`, `.dmg`, `.pkg`
-- **Archives**: `.zip`, `.rar`, `.7z`, `.tar`, `.gz`
-- **Code**: `.py`, `.js`, `.html`, `.css`, `.java`, `.cpp`, `.c`, `.h`
-- **Data**: `.csv`, `.xlsx`, `.xls`, `.json`, `.xml`
-- **Others**: 기타 모든 파일 확장자
-
-## 설치
-
-### 사전 요구사항
-
-- Python 3.7 이상
-- pip (Python 패키지 설치 프로그램)
-
-### 소스에서 설치
-
-1. 저장소를 클론하거나 다운로드:
-   ```bash
-   git clone <repository-url>
-   cd file-organizer-agent
-   ```
-
-2. 종속성 설치:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-이 프로그램은 최소한의 종속성을 가지며 대부분의 Python 설치에서 즉시 작동합니다.
+파일을 옮기는 프로그램은 한번 잘못 돌리면 되돌리기 어렵습니다. 그래서 그냥 실행하면 어디로 옮길지만 보여 주고, `--apply`를 붙여야 실제로 옮깁니다.
 
 ## 사용법
 
-### 기본 사용법
+Python 3.7 이상이면 됩니다. 따로 설치할 패키지는 없습니다.
 
-Downloads 폴더의 파일을 정리 (드라이런 모드):
 ```bash
+git clone https://github.com/lukemin-dev/file-organizer-agent.git
+cd file-organizer-agent
+
+# 다운로드 폴더를 어떻게 나눌지 보기
 python -m src.main
+
+# 다른 폴더로 해 보기
+python -m src.main --target ~/Desktop/자료
+
+# 실제로 옮기기
+python -m src.main --target ~/Desktop/자료 --apply
 ```
 
-특정 디렉토리의 파일 정리:
-```bash
-python -m src.main --target /path/to/your/directory
-```
+결과는 이렇게 나옵니다. (시간이 찍힌 로그 줄은 뺐습니다.)
 
-정리 적용 (파일 이동):
-```bash
-python -m src.main --target /path/to/your/directory --apply
-```
+```text
+Planned to organize 6 files:
+  PDF: 1 files
+  Images: 1 files
+  Data: 1 files
+  Docs: 1 files
+  Archives: 1 files
+  Code: 1 files
 
-**참고**: `.DS_Store`, `.localized` 등 시스템 파일의 우발적 이동을 방지하기 위해 `.`으로 시작하는 숨김 파일은 자동으로 정리 대상에서 제외됩니다.
-
-### 명령줄 옵션
-
-- `--target PATH`: 정리할 대상 디렉토리 지정 (기본값: ~/Downloads)
-- `--apply`: 정리 적용하여 파일 이동 (기본값: 드라이런 모드만)
-
-### 예제
-
-#### 예제 1: Downloads 폴더 정리 미리보기
-```bash
-python -m src.main
-```
-출력:
-```
-Planned to organize 15 files:
-  PDF: 3 files
-  Images: 5 files
-  Docs: 2 files
-  Archives: 2 files
-  Others: 3 files
-Would move document.pdf to PDF/document.pdf
+Would move 보고서.pdf to PDF/보고서_1.pdf
 Would move photo.jpg to Images/photo.jpg
+Would move data.csv to Data/data.csv
 ...
 ```
 
-#### 예제 2: 특정 폴더 정리
-```bash
-python -m src.main --target ./messy_folder --apply
-```
-출력:
-```
-Planned to organize 8 files:
-  Code: 3 files
-  Data: 2 files
-  Others: 3 files
-Moved script.py to Code/script.py
-Moved data.csv to Data/data.csv
-...
-```
+## 나누는 기준
 
-#### 예제 3: 중복 파일명 처리
-동일한 이름의 파일이 여러 개 있는 경우, 정리 도구가 자동으로 고유한 이름을 생성합니다:
-```
-original.txt -> Docs/original.txt
-original.txt -> Docs/original_1.txt
-original.txt -> Docs/original_2.txt
-```
+| 폴더 | 확장자 |
+|---|---|
+| PDF | pdf |
+| Slides | pptx, ppt, odp |
+| Docs | docx, doc, odt, txt |
+| Images | jpg, jpeg, png, gif, bmp, tiff |
+| Installers | exe, msi, dmg, pkg |
+| Archives | zip, rar, 7z, tar, gz |
+| Code | py, js, html, css, java, cpp, c, h |
+| Data | csv, xlsx, xls, json, xml |
+| Others | 나머지 |
 
-## 설정
+- 하위 폴더 안에 있는 파일은 건드리지 않습니다.
+- `.DS_Store`처럼 점으로 시작하는 숨김 파일도 그대로 둡니다.
+- 옮길 곳에 같은 이름이 있으면 `보고서_1.pdf`처럼 번호를 붙입니다. 덮어쓰지 않습니다.
+- 무엇을 어디로 옮겼는지는 `logs/organizer.log`에 남습니다.
 
-### 기본 대상 디렉토리
-
-기본적으로 정리 도구는 시스템의 Downloads 폴더를 대상으로 합니다:
-- **macOS/Linux**: `~/Downloads`
-- **Windows**: `C:\Users\<username>\Downloads`
-
-`src/config.py`를 수정하여 이 기본값을 변경할 수 있습니다:
-```python
-DEFAULT_TARGET = Path.home() / "Downloads"  # 이 경로를 변경
-```
-
-### 새 카테고리 추가
-
-새 파일 카테고리를 추가하려면 `src/config.py`를 편집하세요:
-```python
-CATEGORIES = {
-    "PDF": ["pdf"],
-    "Slides": ["pptx", "ppt", "odp"],
-    "YourNewCategory": ["ext1", "ext2", "ext3"],  # 카테고리 추가
-    "Others": []
-}
-```
-
-## 로깅
-
-정리 도구는 모든 작업의 상세 로그를 생성합니다:
-
-- **로그 파일**: `logs/organizer.log`
-- **콘솔 출력**: 실시간 진행 상황과 결과
-- **로그 형식**: 타임스탬프, 레벨, 메시지
-
-로그 항목 예시:
-```
-2024-01-15 10:30:15 - INFO - Starting file organizer on /Users/user/Downloads, apply=False
-2024-01-15 10:30:15 - INFO - DRY RUN: Would move document.pdf to PDF/document.pdf
-2024-01-15 10:30:16 - INFO - File organization completed.
-```
-
-## 요구사항
-
-- **Python**: 3.7+
-- **종속성**: 없음 (Python 표준 라이브러리만 사용)
-- **운영체제**: Windows, macOS, Linux
-
-### 개발 종속성
-
-테스트 및 개발용:
-- pytest
-- pytest-cov
+기준과 기본 폴더는 `src/config.py`에서 바꿀 수 있습니다.
 
 ## 테스트
 
-프로젝트에는 포괄적인 단위 테스트와 통합 테스트가 포함되어 있습니다.
-
-### 테스트 실행
-
-테스트 종속성 설치:
 ```bash
 pip install -r requirements.txt
+python -m pytest
 ```
 
-모든 테스트 실행:
-```bash
-pytest
-```
+GitHub Actions에서도 같은 테스트를 돌립니다. 손으로 확인하는 방법은 [MANUAL_TESTING.md](MANUAL_TESTING.md)에 있습니다.
 
-커버리지와 함께 실행:
-```bash
-pytest --cov=src --cov-report=html
-```
+## 아직 없는 기능
 
-특정 테스트 카테고리 실행:
-```bash
-pytest -m "not slow"  # 느린 테스트 건너뛰기
-pytest tests/test_organizer.py  # 특정 테스트 파일 실행
-```
+- 되돌리기. 잘못 옮겼다면 로그를 보고 직접 되돌려야 합니다.
+- 나누는 기준을 적는 설정 파일. 지금은 코드를 고쳐야 합니다.
 
-### 수동 테스트
+## 만든 방법
 
-수동 테스트 절차는 `MANUAL_TESTING.md`를 참조하세요.
-
-## 프로젝트 구조
-
-```
-file-organizer-agent/
-├── src/
-│   ├── main.py          # CLI 진입점
-│   ├── organizer.py     # 핵심 정리 로직
-│   ├── config.py        # 설정 및 카테고리
-│   └── utils.py         # 유틸리티 함수
-├── tests/
-│   ├── test_*.py        # 단위 테스트
-│   └── conftest.py      # 테스트 픽스처
-├── logs/                # 로그 파일 (런타임에 생성)
-├── sample_downloads/    # 테스트용 샘플 파일
-├── requirements.txt     # Python 종속성
-├── pytest.ini          # Pytest 설정
-├── MANUAL_TESTING.md   # 수동 테스트 가이드
-└── README.md           # 이 파일
-```
-
-## 기여
-
-기여를 환영합니다! 다음 가이드라인을 따라주세요:
-
-### 개발 설정
-
-1. 저장소 포크
-2. 기능 브랜치 생성: `git checkout -b feature/your-feature-name`
-3. 개발 종속성 설치: `pip install -r requirements.txt`
-4. 테스트 실행: `pytest`
-5. 변경 사항 적용
-6. 새 기능에 대한 테스트 추가
-7. 모든 테스트 통과 확인
-8. 필요한 경우 문서 업데이트
-9. 변경 사항 커밋: `git commit -m "Add your feature"`
-10. 포크에 푸시: `git push origin feature/your-feature-name`
-11. Pull Request 생성
-
-### 코드 스타일
-
-- PEP 8 스타일 가이드라인 준수
-- 함수 매개변수와 반환 값에 타입 힌트 사용
-- 설명적인 커밋 메시지 작성
-- 모든 공개 함수와 클래스에 독스트링 추가
-
-### 테스트
-
-- 모든 새 기능에 단위 테스트 작성
-- 테스트 커버리지 80% 이상 유지
-- 엣지 케이스와 에러 조건 테스트
-- PR 제출 전 전체 테스트 스위트 실행
-
-### 이슈 보고
-
-버그를 보고하거나 기능을 요청할 때:
-
-1. 기존 이슈 먼저 확인
-2. 명확하고 설명적인 제목 사용
-3. 이슈 재현 단계 제공
-4. 환경 정보 포함 (OS, Python 버전)
-5. 관련 로그 파일 첨부 (가능한 경우)
+AI 코딩 에이전트와 함께 만들었습니다. 계획, 구현, 검토, 테스트, 문서를 단계로 나눠 진행했습니다.
 
 ## 라이선스
 
-이 프로젝트는 MIT 라이선스 하에 라이선스됩니다 - 자세한 내용은 LICENSE 파일을 참조하세요.
-
-## 변경 로그
-
-### 버전 1.0.0
-- 초기 릴리스
-- 기본 파일 정리 기능
-- 드라이런 모드
-- 명령줄 인터페이스
-- 포괄적인 테스트 스위트
-- 로깅 지원
-
-## 지원
-
-문제가 발생하거나 질문이 있는 경우:
-
-1. `MANUAL_TESTING.md`의 문제 해결 섹션 확인
-2. `logs/organizer.log`의 로그 검토
-3. GitHub의 기존 이슈 검색
-4. 자세한 정보와 함께 새 이슈 생성
-
-## 로드맵
-
-향후 개선 사항:
-- GUI 인터페이스
-- 설정 파일을 통한 사용자 정의 카테고리 정의
-- 실행 취소 기능
-- 파일 관리자와 통합
-- 클라우드 저장소 지원
-- 고급 필터링 옵션
+MIT
