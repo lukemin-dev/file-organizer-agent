@@ -180,17 +180,22 @@ This document outlines manual testing procedures to validate the file organizer 
 **Objective:** Verify configuration changes work correctly.
 
 **Steps:**
-1. Modify `src/config.py` to add new category:
-   ```python
-   CATEGORIES["Videos"] = ["mp4", "avi", "mkv"]
+1. Write the rules in `rules.json`:
+   ```json
+   {"Videos": ["mp4", "avi", "mkv"]}
    ```
-2. Create test video file: `echo "video" > test.mp4`
-3. Run organizer
+2. Create test video file: `echo "video" > test_downloads/test.mp4`
+3. Run organizer with the rules:
+   ```bash
+   python -m src.main --target test_downloads --config rules.json --apply
+   ```
 4. Verify file goes to Videos category
+5. Remove the last bracket from `rules.json` and run step 3 again
 
 **Expected Results:**
 - New category created
 - File organized correctly
+- Step 5 says that the file is not valid JSON and moves nothing
 
 ## Automated Test Execution
 

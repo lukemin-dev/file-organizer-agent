@@ -1,11 +1,11 @@
 from pathlib import Path
-from typing import Iterable
+from typing import Dict, Iterable, List
 from src.config import CATEGORIES
 
-def get_category(extension: str) -> str:
+def get_category(extension: str, categories: Dict[str, List[str]] = CATEGORIES) -> str:
     """Get the category name for a given file extension."""
     extension = extension.lower().lstrip('.')
-    for category, extensions in CATEGORIES.items():
+    for category, extensions in categories.items():
         if extension in extensions:
             return category
     return "Others"

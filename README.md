@@ -69,7 +69,34 @@ Would move data.csv to Data/data.csv
 - If a file can't be moved, for example because another program has it open, it's skipped and reported. The rest still move.
 - Every move is written to `logs/organizer.log`.
 
-You can change the folders, extensions, and default target in `src/config.py`.
+### Your own rules
+
+Write the folders and extensions you want in a JSON file and pass it with `--config`.
+
+```json
+{
+  "Invoices": ["pdf"],
+  "Photos": ["jpg", "png", "heic"],
+  "Videos": ["mp4", "mov"]
+}
+```
+
+```bash
+python -m src.main --target ~/Desktop/files --config rules.json
+```
+
+```text
+Would move bill.pdf to Invoices/bill.pdf
+Would move beach.heic to Photos/beach.heic
+Would move clip.mp4 to Videos/clip.mp4
+Would move notes.txt to Others/notes.txt
+```
+
+- These rules are used instead of the table above. Extensions they don't list go to `Others`.
+- `jpg` and `.JPG` mean the same.
+- If the file has a mistake, such as one extension under two folders, the program says what is wrong and moves nothing.
+
+The default target folder is set in `src/config.py`.
 
 ## Undo
 
@@ -96,10 +123,6 @@ python -m pytest
 ```
 
 GitHub Actions runs the same tests. Steps for checking by hand are in [MANUAL_TESTING.md](MANUAL_TESTING.md).
-
-## Not there yet
-
-- A config file for the sorting rules. For now you have to edit the code.
 
 ## How it was built
 

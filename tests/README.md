@@ -10,6 +10,7 @@ This directory contains comprehensive tests for the Python file organizer progra
 - `test_organizer.py` - Unit tests for FileOrganizer class
 - `test_main.py` - Unit tests for main module
 - `test_undo.py` - Tests for putting files back with `--undo`
+- `test_rules.py` - Tests for own sorting rules with `--config`
 - `test_integration.py` - Integration tests
 - `test_edge_cases.py` - Edge case and error handling tests
 
@@ -32,6 +33,7 @@ pytest test_utils.py
 pytest test_organizer.py
 pytest test_main.py
 pytest test_undo.py
+pytest test_rules.py
 pytest test_integration.py
 pytest test_edge_cases.py
 ```
