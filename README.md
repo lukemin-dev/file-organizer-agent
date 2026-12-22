@@ -107,13 +107,14 @@ Moved PDF/report_1.pdf back to report.pdf
 Skipped Images/photo.jpg: photo.jpg already exists
 Moved Data/data.csv back to data.csv
 ...
+Removed the empty folder Data
 ```
 
 - If a new file has taken the old name, or the sorted file is gone, it's skipped and reported. Nothing is overwritten.
 - Skipped files stay on record. Free the old name and run it again, and only those files are put back. Once everything is back, it says `Nothing to undo.`
 - The record is `.file-organizer-undo.jsonl` in the sorted folder, so each folder can be undone separately. The next `--apply` that moves files replaces it.
 - Each move is recorded as it happens. If you stop a run halfway, you can still undo what it has moved.
-- Folders made while sorting are not deleted, even if they end up empty.
+- A folder that the run made is removed once all its files are back and nothing else is in it. Folders that were already there stay, even if they are empty.
 
 ## Tests
 

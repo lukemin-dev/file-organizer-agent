@@ -50,6 +50,7 @@ class FileOrganizer:
         """Execute the planned actions."""
         moved = 0
         failed = 0
+        new_folders = set()
         for source, destination in self.actions:
             if self.dry_run:
                 logger.info(f"DRY RUN: Would move {source} to {destination}")
@@ -58,6 +59,8 @@ class FileOrganizer:
 
             try:
                 # Create category directory if it doesn't exist
+                if not destination.parent.exists():
+                    new_folders.add(destination.parent)
                 destination.parent.mkdir(exist_ok=True)
                 # shutil.move falls back to copying, which can leave two copies of a locked file
                 source.rename(destination)
@@ -70,7 +73,8 @@ class FileOrganizer:
 
             try:
                 # Recorded after each move, so a run that is cut short can still be undone
-                save_moves(self.target_dir, [(source, destination)], append=moved > 0)
+                move = (source, destination, destination.parent in new_folders)
+                save_moves(self.target_dir, [move], append=moved > 0)
             except OSError as error:
                 # Without a record this file could not be undone later, so put it back and stop
                 destination.rename(source)
