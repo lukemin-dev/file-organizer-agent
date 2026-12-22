@@ -107,13 +107,14 @@ Moved PDF/보고서_1.pdf back to 보고서.pdf
 Skipped Images/photo.jpg: photo.jpg already exists
 Moved Data/data.csv back to data.csv
 ...
+Removed the empty folder Data
 ```
 
 - 원래 자리에 같은 이름의 파일이 새로 생겼거나 옮긴 파일이 없어졌으면 건너뛰고 알려 줍니다. 덮어쓰지 않습니다.
 - 건너뛴 파일은 기록에 남습니다. 자리를 비우고 다시 실행하면 그 파일만 되돌립니다. 모두 되돌린 뒤에는 `Nothing to undo.`라고 나옵니다.
 - 기록은 정리한 폴더 안의 `.file-organizer-undo.jsonl`에 있어서 폴더마다 따로 되돌릴 수 있습니다. 다음에 `--apply`로 파일을 옮기면 새 기록으로 바뀝니다.
 - 파일을 하나 옮길 때마다 바로 적습니다. 도중에 멈춰도 그때까지 옮긴 파일은 되돌릴 수 있습니다.
-- 정리하면서 만든 폴더는 비어 있어도 지우지 않습니다.
+- 정리하면서 새로 만든 폴더는 옮긴 파일을 모두 되돌려서 비면 지웁니다. 다른 파일이 들어 있거나 전부터 있던 폴더는 그대로 둡니다.
 
 ## 테스트
 

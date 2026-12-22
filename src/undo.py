@@ -10,25 +10,30 @@ logger = logging.getLogger(__name__)
 # The dot in front keeps the organizer from sorting its own record
 RECORD_NAME = ".file-organizer-undo.jsonl"
 
-def save_moves(target_dir: Path, moves: List[Tuple[Path, Path]], append: bool = False) -> None:
-    """Write moves to the record, one line each: [old name, folder, new name]."""
-    with open(target_dir / RECORD_NAME, "a" if append else "w", encoding="utf-8") as record:
-        for original, current in moves:
-            record.write(json.dumps([original.name, current.parent.name, current.name]) + "\n")
+# Original path, current path, and whether the run made the folder of the current path
+Move = Tuple[Path, Path, bool]
 
-def load_moves(target_dir: Path) -> List[Tuple[Path, Path]]:
-    """Read the record as (original, current) paths."""
+def save_moves(target_dir: Path, moves: List[Move], append: bool = False) -> None:
+    """Write moves to the record, one line each: [old name, folder, new name, folder is new]."""
+    with open(target_dir / RECORD_NAME, "a" if append else "w", encoding="utf-8") as record:
+        for original, current, is_new in moves:
+            line = [original.name, current.parent.name, current.name, is_new]
+            record.write(json.dumps(line) + "\n")
+
+def load_moves(target_dir: Path) -> List[Move]:
+    """Read the moves from the record."""
     record = target_dir / RECORD_NAME
     if not record.exists():
         return []
 
     moves = []
     for line in record.read_text(encoding="utf-8").splitlines():
-        old_name, folder, new_name = json.loads(line)
+        # Older records end after the new name. Then nobody knows who made the folder, so it stays.
+        old_name, folder, new_name, *is_new = json.loads(line)
         # Anyone can put a file in Downloads, so do not let the record lead out of the folder
         if not all(is_plain_name(name) for name in (old_name, folder, new_name)):
             raise ValueError(f"unexpected path in {line}")
-        moves.append((target_dir / old_name, target_dir / folder / new_name))
+        moves.append((target_dir / old_name, target_dir / folder / new_name, is_new == [True]))
     return moves
 
 def undo_last_run(target_dir: Path, dry_run: bool = True) -> None:
@@ -46,9 +51,10 @@ def undo_last_run(target_dir: Path, dry_run: bool = True) -> None:
 
     left = list(moves)
     try:
-        for original, current in moves:
+        for move in moves:
+            original, current, _ = move
             if _put_back(original, current, dry_run):
-                left.remove((original, current))
+                left.remove(move)
     finally:
         # What is left stays in the record, also after Ctrl+C, so undo can be run again
         if not dry_run:
@@ -56,6 +62,7 @@ def undo_last_run(target_dir: Path, dry_run: bool = True) -> None:
                 save_moves(target_dir, left)
             else:
                 (target_dir / RECORD_NAME).unlink()
+        _remove_new_folders(moves, left, dry_run)
 
 def _put_back(original: Path, current: Path, dry_run: bool) -> bool:
     """Move one file back. Returns False if it had to be skipped."""
@@ -81,3 +88,26 @@ def _put_back(original: Path, current: Path, dry_run: bool) -> bool:
         logger.info(f"Moved {current} back to {original}")
         print(f"Moved {name} back to {original.name}")
     return True
+
+def _remove_new_folders(moves: List[Move], left: List[Move], dry_run: bool) -> None:
+    """Remove the folders that the run made, once all their files are back and nothing else is inside."""
+    sorted_files = {current for _, current, _ in moves}
+    in_use = {current.parent for _, current, _ in left}
+    for folder in sorted({current.parent for _, current, is_new in moves if is_new} - in_use):
+        try:
+            # In a dry run the files are still inside, so leave them out of the count
+            if set(folder.iterdir()) - sorted_files:
+                continue
+            if not dry_run:
+                folder.rmdir()
+        except OSError as error:
+            logger.warning(f"Could not remove {folder}: {error}")
+            print(f"Could not remove the empty folder {folder.name}: {error}")
+            continue
+
+        if dry_run:
+            logger.info(f"DRY RUN: Would remove {folder}")
+            print(f"Would remove the empty folder {folder.name}")
+        else:
+            logger.info(f"Removed {folder}")
+            print(f"Removed the empty folder {folder.name}")

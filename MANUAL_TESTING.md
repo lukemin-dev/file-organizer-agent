@@ -364,7 +364,7 @@ rm -f logs/*.log
 4. Run step 3 again
 
 **Expected Results:**
-- Step 3 puts every file back under its original name
+- Step 3 puts every file back under its original name and removes the folders that sorting made
 - Step 4 prints `Nothing to undo.`
 
 ## Automated Test Execution

@@ -19,6 +19,10 @@ def contents(folder):
         if path.is_file() and path.name != RECORD
     }
 
+def folders(folder):
+    """List the names of the folders directly inside."""
+    return sorted(path.name for path in folder.iterdir() if path.is_dir())
+
 class TestUndo:
     def test_undo_puts_every_file_back(self, sample_files):
         """Sorting and then undoing gives the same files as before."""
@@ -111,6 +115,7 @@ class TestUndo:
         (temp_dir / "report.pdf").write_text("content")
         run(temp_dir, "--apply")
         run(temp_dir, "--undo", "--apply")
+        (temp_dir / "PDF").mkdir()
         (temp_dir / "report.pdf").rename(temp_dir / "PDF" / "report.pdf")
         capsys.readouterr()
 
@@ -224,6 +229,75 @@ class TestUndo:
 
         run(temp_dir, "--undo", "--apply")
         assert link.read_text() == "content"
+
+    def test_undo_removes_the_folders_that_the_run_made(self, temp_dir, capsys):
+        """The folder looks like before, and one that was already there stays."""
+        (temp_dir / "Data").mkdir()
+        (temp_dir / "report.pdf").write_text("report")
+        (temp_dir / "table.csv").write_text("table")
+        run(temp_dir, "--apply")
+
+        run(temp_dir, "--undo")
+        assert "Would remove the empty folder PDF" in capsys.readouterr().out
+        assert folders(temp_dir) == ["Data", "PDF"]
+
+        run(temp_dir, "--undo", "--apply")
+        output = capsys.readouterr().out
+        assert "Removed the empty folder PDF" in output
+        assert "folder Data" not in output
+        assert folders(temp_dir) == ["Data"]
+
+    def test_undo_keeps_a_new_folder_that_is_in_use(self, temp_dir, capsys):
+        """Something else was put into the folder after sorting."""
+        (temp_dir / "report.pdf").write_text("report")
+        run(temp_dir, "--apply")
+        (temp_dir / "PDF" / "added later.pdf").write_text("later")
+
+        run(temp_dir, "--undo")
+        run(temp_dir, "--undo", "--apply")
+
+        assert "folder PDF" not in capsys.readouterr().out
+        assert contents(temp_dir) == {"PDF/added later.pdf": "later", "report.pdf": "report"}
+
+    def test_a_new_folder_goes_with_its_last_file(self, temp_dir, capsys):
+        """The folder waits for a skipped file and is removed by the next undo."""
+        for name in ["a.pdf", "b.pdf"]:
+            (temp_dir / name).write_text(name)
+        run(temp_dir, "--apply")
+        (temp_dir / "b.pdf").write_text("in the way")
+
+        run(temp_dir, "--undo")
+        run(temp_dir, "--undo", "--apply")
+        assert "folder PDF" not in capsys.readouterr().out
+        assert folders(temp_dir) == ["PDF"]
+
+        (temp_dir / "b.pdf").unlink()
+        run(temp_dir, "--undo", "--apply")
+        assert folders(temp_dir) == []
+        assert contents(temp_dir) == {"a.pdf": "a.pdf", "b.pdf": "b.pdf"}
+
+    def test_undo_keeps_a_folder_from_an_older_run(self, temp_dir):
+        """The folder existed before the last run, so undoing that run leaves it."""
+        (temp_dir / "old.pdf").write_text("old")
+        run(temp_dir, "--apply")
+        (temp_dir / "PDF" / "old.pdf").unlink()
+        (temp_dir / "new.pdf").write_text("new")
+        run(temp_dir, "--apply")
+
+        run(temp_dir, "--undo", "--apply")
+
+        assert folders(temp_dir) == ["PDF"]
+
+    def test_a_record_without_folder_details_still_works(self, temp_dir):
+        """Older records do not say who made the folder, so it stays."""
+        (temp_dir / "PDF").mkdir()
+        (temp_dir / "PDF" / "report_1.pdf").write_text("report")
+        (temp_dir / RECORD).write_text('["report.pdf", "PDF", "report_1.pdf"]\n')
+
+        run(temp_dir, "--undo", "--apply")
+
+        assert contents(temp_dir) == {"report.pdf": "report"}
+        assert folders(temp_dir) == ["PDF"]
 
     @pytest.mark.parametrize("line", [
         '["../report.pdf", "PDF", "report.pdf"]',
