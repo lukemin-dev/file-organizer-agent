@@ -2,8 +2,9 @@ import argparse
 import logging
 import sys
 from pathlib import Path
-from src.config import DEFAULT_TARGET
+from src.config import CATEGORIES, DEFAULT_TARGET
 from src.organizer import FileOrganizer
+from src.rules import load_rules
 from src.undo import undo_last_run
 
 def setup_logging(log_file: Path) -> None:
@@ -32,6 +33,11 @@ def main():
         help=f"Target directory to organize (default: {DEFAULT_TARGET})"
     )
     parser.add_argument(
+        "--config",
+        type=Path,
+        help="JSON file with your own sorting rules, used instead of the built-in ones"
+    )
+    parser.add_argument(
         "--apply",
         action="store_true",
         help="Really move the files (default is dry-run mode)"
@@ -55,7 +61,14 @@ def main():
         undo_last_run(args.target, dry_run=dry_run)
         return
 
-    organizer = FileOrganizer(args.target, dry_run=dry_run)
+    categories = CATEGORIES
+    if args.config:
+        try:
+            categories = load_rules(args.config)
+        except ValueError as error:
+            parser.error(str(error))
+
+    organizer = FileOrganizer(args.target, dry_run=dry_run, categories=categories)
 
     organizer.scan_and_plan()
 

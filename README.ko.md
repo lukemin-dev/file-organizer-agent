@@ -69,7 +69,34 @@ Would move data.csv to Data/data.csv
 - 다른 프로그램이 쓰고 있어서 옮기지 못한 파일은 건너뛰고 알려 줍니다. 나머지는 계속 옮깁니다.
 - 무엇을 어디로 옮겼는지는 `logs/organizer.log`에 남습니다.
 
-기준과 기본 폴더는 `src/config.py`에서 바꿀 수 있습니다.
+### 기준 바꾸기
+
+원하는 폴더 이름과 확장자를 JSON 파일에 적고 `--config`로 넘깁니다.
+
+```json
+{
+  "영수증": ["pdf"],
+  "사진": ["jpg", "png", "heic"],
+  "동영상": ["mp4", "mov"]
+}
+```
+
+```bash
+python -m src.main --target ~/Desktop/자료 --config rules.json
+```
+
+```text
+Would move beach.heic to 사진/beach.heic
+Would move 영수증.pdf to 영수증/영수증.pdf
+Would move clip.mp4 to 동영상/clip.mp4
+Would move notes.txt to Others/notes.txt
+```
+
+- 위의 표 대신 이 파일에 적은 기준만 씁니다. 적지 않은 확장자는 `Others`로 갑니다.
+- `jpg`와 `.JPG`는 같은 뜻입니다.
+- 한 확장자를 두 폴더에 적는 것처럼 파일이 잘못됐으면, 무엇이 틀렸는지 알려 주고 아무것도 옮기지 않습니다.
+
+`--target`을 쓰지 않았을 때 정리할 폴더는 `src/config.py`에 있습니다.
 
 ## 되돌리기
 
@@ -96,10 +123,6 @@ python -m pytest
 ```
 
 GitHub Actions에서도 같은 테스트를 돌립니다. 손으로 확인하는 방법은 [MANUAL_TESTING.md](MANUAL_TESTING.md)에 있습니다.
-
-## 아직 없는 기능
-
-- 나누는 기준을 적는 설정 파일. 지금은 코드를 고쳐야 합니다.
 
 ## 만든 방법
 

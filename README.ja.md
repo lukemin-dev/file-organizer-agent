@@ -69,7 +69,34 @@ Would move data.csv to Data/data.csv
 - ほかのプログラムが使っていて移せないファイルは、飛ばして知らせます。残りはそのまま移します。
 - 何をどこへ移したかは `logs/organizer.log` に残ります。
 
-分け方と最初の対象フォルダは `src/config.py` で変えられます。
+### 分け方を変える
+
+好きなフォルダ名と拡張子をJSONファイルに書いて、`--config` で渡します。
+
+```json
+{
+  "領収書": ["pdf"],
+  "写真": ["jpg", "png", "heic"],
+  "動画": ["mp4", "mov"]
+}
+```
+
+```bash
+python -m src.main --target ~/Desktop/資料 --config rules.json
+```
+
+```text
+Would move 領収書.pdf to 領収書/領収書.pdf
+Would move beach.heic to 写真/beach.heic
+Would move clip.mp4 to 動画/clip.mp4
+Would move notes.txt to Others/notes.txt
+```
+
+- 上の表の代わりに、このファイルに書いた分け方だけを使います。書いていない拡張子は `Others` に入ります。
+- `jpg` と `.JPG` は同じ意味です。
+- 1つの拡張子を2つのフォルダに書くなど、ファイルにまちがいがあるときは、どこがまちがっているかを知らせて何も移しません。
+
+`--target` を付けないときに分けるフォルダは `src/config.py` にあります。
 
 ## 元に戻す
 
@@ -96,10 +123,6 @@ python -m pytest
 ```
 
 GitHub Actionsでも同じテストを動かしています。手で確認する手順は [MANUAL_TESTING.md](MANUAL_TESTING.md) にあります。
-
-## まだない機能
-
-- 分け方を書く設定ファイル。今はコードを直す必要があります。
 
 ## 作り方
 

@@ -1,7 +1,7 @@
 import logging
 from collections import defaultdict
 from pathlib import Path
-from typing import DefaultDict, List, Set, Tuple
+from typing import DefaultDict, Dict, List, Set, Tuple
 from src.config import CATEGORIES
 from src.undo import save_moves
 from src.utils import get_category, get_unique_name
@@ -9,9 +9,12 @@ from src.utils import get_category, get_unique_name
 logger = logging.getLogger(__name__)
 
 class FileOrganizer:
-    def __init__(self, target_dir: Path, dry_run: bool = True):
+    def __init__(
+        self, target_dir: Path, dry_run: bool = True, categories: Dict[str, List[str]] = CATEGORIES
+    ):
         self.target_dir = target_dir
         self.dry_run = dry_run
+        self.categories = categories
         self.actions: List[Tuple[Path, Path]] = []  # List of (source, destination)
         self._planned_names: DefaultDict[Path, Set[str]] = defaultdict(set)
 
@@ -32,7 +35,7 @@ class FileOrganizer:
     def _plan_file_move(self, file_path: Path) -> None:
         """Plan the move for a single file."""
         extension = file_path.suffix
-        category = get_category(extension)
+        category = get_category(extension, self.categories)
         
         category_dir = self.target_dir / category
         unique_name = get_unique_name(
