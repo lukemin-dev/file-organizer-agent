@@ -32,6 +32,10 @@ class FileOrganizer:
             logger.error(f"Permission denied accessing directory {self.target_dir}")
             return
 
+        # A file called Docs is in the way of the folder Docs, so such files have to move first
+        folders = {destination.parent for _, destination in self.actions}
+        self.actions.sort(key=lambda action: action[0] not in folders)
+
     def _plan_file_move(self, file_path: Path) -> None:
         """Plan the move for a single file."""
         extension = file_path.suffix
