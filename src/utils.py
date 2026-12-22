@@ -34,7 +34,7 @@ def get_unique_name(target_dir: Path, filename: str, taken: Iterable[str] = ()) 
         suffix = ""
     
     used_names = {name.casefold() for name in taken}
-    if target_dir.exists():
+    if target_dir.is_dir():
         used_names.update(p.name.casefold() for p in target_dir.iterdir())
 
     counter = 1

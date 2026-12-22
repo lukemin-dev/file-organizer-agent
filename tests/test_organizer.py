@@ -165,6 +165,35 @@ class TestFileOrganizer:
         assert (temp_dir / "Data" / "table.csv").exists()
         assert "Could not move locked.jpg: file is in use" in capsys.readouterr().out
 
+    def test_a_file_named_like_a_folder_is_moved_out_of_the_way(self, temp_dir):
+        """A file called Docs must not keep the text files from getting a Docs folder."""
+        for name in ["Docs", "notes.txt", "report.pdf"]:
+            (temp_dir / name).write_text(name)
+
+        # The order of iterdir() differs per system, so make sure that Docs does not come first by luck
+        found = [temp_dir / name for name in ["notes.txt", "report.pdf", "Docs"]]
+        organizer = FileOrganizer(temp_dir, dry_run=False)
+        with patch.object(Path, "iterdir", lambda self: iter(found)):
+            organizer.scan_and_plan()
+        organizer.execute()
+
+        assert (temp_dir / "Others" / "Docs").read_text() == "Docs"
+        assert (temp_dir / "Docs" / "notes.txt").read_text() == "notes.txt"
+        assert (temp_dir / "PDF" / "report.pdf").read_text() == "report.pdf"
+
+    def test_a_file_named_others_does_not_stop_the_rest(self, temp_dir, capsys):
+        """It would have to go into a folder with its own name, so it stays."""
+        for name in ["Others", "report.pdf"]:
+            (temp_dir / name).write_text(name)
+
+        organizer = FileOrganizer(temp_dir, dry_run=False)
+        organizer.scan_and_plan()
+        organizer.execute()
+
+        assert (temp_dir / "Others").read_text() == "Others"
+        assert (temp_dir / "PDF" / "report.pdf").exists()
+        assert "Could not move Others" in capsys.readouterr().out
+
     def test_execute_creates_category_directories(self, temp_dir):
         """Test that execute creates category directories."""
         pdf_file = temp_dir / "test.pdf"
