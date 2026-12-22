@@ -100,13 +100,19 @@ class TestGetUniqueName:
         assert result == ".hidden_1.txt"
     
     def test_unique_name_case_sensitivity(self, temp_dir):
-        """Test that unique name handles case sensitivity."""
+        """Names that differ only by case clash on Windows and macOS."""
         # Create existing file
         (temp_dir / "Test.txt").write_text("content")
         
         result = get_unique_name(temp_dir, "test.txt")
-        # On case-sensitive file systems, these are different files
-        assert result == "test.txt"
+        assert result == "test_1.txt"
+    
+    def test_unique_name_skips_names_taken_in_same_run(self, temp_dir):
+        """Test that names already given to other files are not reused."""
+        (temp_dir / "test.txt").write_text("content")
+        
+        result = get_unique_name(temp_dir, "test.txt", {"test_1.txt"})
+        assert result == "test_2.txt"
     
     def test_unique_name_with_numbers(self, temp_dir):
         """Test unique name when filename already has numbers."""

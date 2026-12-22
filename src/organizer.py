@@ -1,7 +1,8 @@
 import logging
 import shutil
+from collections import defaultdict
 from pathlib import Path
-from typing import List, Tuple
+from typing import DefaultDict, List, Set, Tuple
 from src.config import CATEGORIES
 from src.utils import get_category, get_unique_name
 
@@ -12,6 +13,7 @@ class FileOrganizer:
         self.target_dir = target_dir
         self.dry_run = dry_run
         self.actions: List[Tuple[Path, Path]] = []  # List of (source, destination)
+        self._planned_names: DefaultDict[Path, Set[str]] = defaultdict(set)
 
     def scan_and_plan(self) -> None:
         """Scan the target directory and plan the organization."""
@@ -33,7 +35,10 @@ class FileOrganizer:
         category = get_category(extension)
         
         category_dir = self.target_dir / category
-        unique_name = get_unique_name(category_dir, file_path.name)
+        unique_name = get_unique_name(
+            category_dir, file_path.name, self._planned_names[category_dir]
+        )
+        self._planned_names[category_dir].add(unique_name)
         destination = category_dir / unique_name
         
         self.actions.append((file_path, destination))
