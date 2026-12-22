@@ -201,10 +201,6 @@ pytest tests/test_organizer.py  # 특정 테스트 파일 실행
 
 수동 테스트 절차는 `MANUAL_TESTING.md`를 참조하세요.
 
-## 면접 대비 문서
-
-프로젝트 설명 흐름, 안전한 자동화 설계, 문제 해결 과정, 면접 답변 포인트는 [`docs/interview-notes.md`](./docs/interview-notes.md)에 정리했습니다.
-
 ## 프로젝트 구조
 
 ```
