@@ -13,12 +13,31 @@ RECORD_NAME = ".file-organizer-undo.jsonl"
 # Original path, current path, and whether the run made the folder of the current path
 Move = Tuple[Path, Path, bool]
 
+def _to_lines(moves: List[Move]) -> str:
+    """One line for each move: [old name, folder, new name, folder is new]."""
+    return "".join(
+        json.dumps([original.name, current.parent.name, current.name, is_new]) + "\n"
+        for original, current, is_new in moves
+    )
+
 def save_moves(target_dir: Path, moves: List[Move], append: bool = False) -> None:
-    """Write moves to the record, one line each: [old name, folder, new name, folder is new]."""
-    with open(target_dir / RECORD_NAME, "a" if append else "w", encoding="utf-8") as record:
-        for original, current, is_new in moves:
-            line = [original.name, current.parent.name, current.name, is_new]
-            record.write(json.dumps(line) + "\n")
+    """Write moves to the record."""
+    record_path = target_dir / RECORD_NAME
+    # A new record is written next to the old one first, so a full disk cannot destroy the old one
+    path = record_path if append else target_dir / (RECORD_NAME + ".new")
+    size = path.stat().st_size if append else 0
+    try:
+        with open(path, "a" if append else "w", encoding="utf-8") as record:
+            record.write(_to_lines(moves))
+        if not append:
+            os.replace(path, record_path)
+    except OSError:
+        # Half a line would make the whole record unreadable
+        if append:
+            os.truncate(path, size)
+        elif path.exists():
+            path.unlink()
+        raise
 
 def load_moves(target_dir: Path) -> List[Move]:
     """Read the moves from the record."""
@@ -59,7 +78,13 @@ def undo_last_run(target_dir: Path, dry_run: bool = True) -> None:
         # What is left stays in the record, also after Ctrl+C, so undo can be run again
         if not dry_run:
             if left:
-                save_moves(target_dir, left)
+                try:
+                    save_moves(target_dir, left)
+                except OSError:
+                    # A full disk has no room for a second file, but fewer lines fit into the old one
+                    with open(target_dir / RECORD_NAME, "r+", encoding="utf-8") as record:
+                        record.write(_to_lines(left))
+                        record.truncate()
             else:
                 (target_dir / RECORD_NAME).unlink()
         _remove_new_folders(moves, left, dry_run)

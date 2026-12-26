@@ -15,3 +15,6 @@ CATEGORIES = {
     "Data": ["csv", "xlsx", "xls", "json", "xml"],
     "Others": []  # Catch-all for unmatched extensions
 }
+
+# Browsers use these while a download is running, and cannot finish it if the file is moved
+UNFINISHED_DOWNLOADS = ["crdownload", "part", "partial", "download", "opdownload"]

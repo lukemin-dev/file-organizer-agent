@@ -50,6 +50,10 @@ def main():
 
     args = parser.parse_args()
 
+    # A file name that the console cannot show, such as an emoji in cp949, must not stop a run halfway
+    if sys.stdout:  # None without a console, for example under pythonw
+        sys.stdout.reconfigure(errors="backslashreplace")
+
     log_file = Path(__file__).parent.parent / "logs" / "organizer.log"
     setup_logging(log_file)
 

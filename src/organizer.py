@@ -1,8 +1,9 @@
 import logging
+import os
 from collections import defaultdict
 from pathlib import Path
 from typing import DefaultDict, Dict, List, Set, Tuple
-from src.config import CATEGORIES
+from src.config import CATEGORIES, UNFINISHED_DOWNLOADS
 from src.undo import save_moves
 from src.utils import get_category, get_unique_name
 
@@ -40,6 +41,11 @@ class FileOrganizer:
         """Plan the move for a single file."""
         extension = file_path.suffix
         category = get_category(extension, self.categories)
+        plain = extension.lower().lstrip('.')
+        if plain in UNFINISHED_DOWNLOADS and not any(plain in listed for listed in self.categories.values()):
+            logger.info(f"Skipped {file_path}: the download is not finished")
+            print(f"Skipped {file_path.name}: the download is not finished")
+            return
         
         category_dir = self.target_dir / category
         unique_name = get_unique_name(
@@ -66,6 +72,9 @@ class FileOrganizer:
                 if not destination.parent.exists():
                     new_folders.add(destination.parent)
                 destination.parent.mkdir(exist_ok=True)
+                if os.path.lexists(destination):
+                    # It appeared after planning. rename() would replace it on Linux and macOS.
+                    raise FileExistsError(f"{destination.parent.name}/{destination.name} already exists")
                 # shutil.move falls back to copying, which can leave two copies of a locked file
                 source.rename(destination)
             except OSError as error:

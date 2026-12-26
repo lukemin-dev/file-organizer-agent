@@ -1,4 +1,5 @@
 import logging
+import pytest
 from pathlib import Path
 from unittest.mock import patch
 from src.main import setup_logging
@@ -164,6 +165,46 @@ class TestFileOrganizer:
         assert (temp_dir / "PDF" / "report.pdf").exists()
         assert (temp_dir / "Data" / "table.csv").exists()
         assert "Could not move locked.jpg: file is in use" in capsys.readouterr().out
+
+    def test_execute_never_overwrites_a_file_that_appeared_after_planning(self, temp_dir, capsys):
+        """Something else may put a file into the folder between planning and moving."""
+        for name in ["report.pdf", "table.csv"]:
+            (temp_dir / name).write_text("new")
+        organizer = FileOrganizer(temp_dir, dry_run=False)
+        organizer.scan_and_plan()
+        (temp_dir / "PDF").mkdir()
+        (temp_dir / "PDF" / "report.pdf").write_text("already there")
+
+        organizer.execute()
+
+        assert (temp_dir / "PDF" / "report.pdf").read_text() == "already there"
+        assert (temp_dir / "report.pdf").read_text() == "new"
+        assert (temp_dir / "Data" / "table.csv").exists()
+        assert "Could not move report.pdf: PDF/report.pdf already exists" in capsys.readouterr().out
+
+    def test_unfinished_downloads_stay(self, temp_dir, capsys):
+        """The browser still writes to them and could not finish if they were moved."""
+        for name in ["movie.mp4.crdownload", "setup.exe.PART", "report.pdf"]:
+            (temp_dir / name).write_text("content")
+
+        organizer = FileOrganizer(temp_dir, dry_run=False)
+        organizer.scan_and_plan()
+        organizer.execute()
+
+        assert (temp_dir / "movie.mp4.crdownload").exists()
+        assert (temp_dir / "setup.exe.PART").exists()
+        assert (temp_dir / "PDF" / "report.pdf").exists()
+        assert "Skipped movie.mp4.crdownload: the download is not finished" in capsys.readouterr().out
+
+    @pytest.mark.parametrize("folder", ["Models", "Others"])
+    def test_own_rules_can_still_sort_part_files(self, temp_dir, folder):
+        """An extension that the user lists is sorted, whatever it is."""
+        (temp_dir / "wheel.part").write_text("content")
+
+        organizer = FileOrganizer(temp_dir, dry_run=True, categories={folder: ["part"]})
+        organizer.scan_and_plan()
+
+        assert organizer.actions == [(temp_dir / "wheel.part", temp_dir / folder / "wheel.part")]
 
     def test_a_file_named_like_a_folder_is_moved_out_of_the_way(self, temp_dir):
         """A file called Docs must not keep the text files from getting a Docs folder."""
