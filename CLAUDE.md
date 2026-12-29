@@ -27,6 +27,7 @@ python -m pytest
 - 어떤 파일도 덮어쓰지 않는다. `rename()`은 Linux와 macOS에서 말없이 덮어쓰므로 직전에 `os.path.lexists()`로 확인한다.
 - `shutil.move`를 쓰지 않는다. 복사로 넘어가면 잠긴 파일이 두 벌 남을 수 있다.
 - 하나 옮길 때마다 바로 기록한다. 기록하지 못하면 그 파일을 되돌려 놓고 멈춘다.
+- Ctrl+C는 파일 하나를 옮기고 기록까지 마친 뒤에 멈춘다(`until_ctrl_c`).
 - 파일 하나가 실패해도 나머지는 계속 옮긴다.
 - 기록 파일은 믿지 않는다. 폴더 밖을 가리키거나 깨진 줄이 있으면 아무것도 옮기지 않는다.
 - README는 영어, 한국어, 일본어 세 개다. 동작이 바뀌면 함께 맞춘다.
@@ -35,6 +36,6 @@ python -m pytest
 
 - 이름은 `_comparable()`로 비교한다. macOS는 대소문자와 한글 NFC/NFD 차이를 같은 파일로 본다.
 - 링크는 `exists()`가 아니라 `lexists()`로 찾는다. 상대 경로 링크는 옮기면 끊어진다.
-- root로 테스트하면 `test_target_directory_with_no_read_permission`이 실패한다. 일반 사용자로 실행한다.
+- root는 모든 폴더를 읽을 수 있어서 `test_target_directory_with_no_read_permission`을 건너뛴다.
 - 실행할 때마다 저장소의 `logs/organizer.log`에 쓴다. 테스트에서는 `setup_logging`을 patch한다.
 - `.agent/`는 외부에서 가져온 에이전트 자료이며 제품 코드가 아니다.

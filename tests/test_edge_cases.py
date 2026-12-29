@@ -244,6 +244,8 @@ class TestEdgeCases:
         
         # Remove read permission from subdir
         if os.name == 'posix':
+            if os.geteuid() == 0:
+                pytest.skip("root can read every folder.")
             subdir.chmod(0o000)
             try:
                 with patch('src.organizer.logger') as mock_logger:
