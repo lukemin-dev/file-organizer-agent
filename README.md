@@ -65,6 +65,7 @@ Would move data.csv to Data/data.csv
 
 - Files inside subfolders are left alone.
 - So are hidden files, such as `.DS_Store`.
+- So are files that are still being downloaded, such as `.crdownload` and `.part`.
 - If the name is already taken, the file gets a number, like `report_1.pdf`. Nothing is overwritten.
 - If a file can't be moved, for example because another program has it open, it's skipped and reported. The rest still move.
 - Every move is written to `logs/organizer.log`.
@@ -92,7 +93,7 @@ Would move clip.mp4 to Videos/clip.mp4
 Would move notes.txt to Others/notes.txt
 ```
 
-- These rules are used instead of the table above. Extensions they don't list go to `Others`.
+- These rules are used instead of the table above. Extensions they don't list go to `Others`. Unfinished downloads still stay, but they are moved if you list their extension, such as `part`.
 - `jpg` and `.JPG` mean the same.
 - If the file has a mistake, such as one extension under two folders, the program says what is wrong and moves nothing.
 
