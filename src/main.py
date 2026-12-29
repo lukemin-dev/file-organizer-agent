@@ -17,6 +17,8 @@ def setup_logging(log_file: Path) -> None:
     formatter = logging.Formatter('%(asctime)s - %(levelname)s - %(message)s')
 
     file_handler = logging.FileHandler(log_file)
+    # Otherwise a move is missing from the log if the file cannot hold the name, such as an emoji in cp949
+    file_handler.stream.reconfigure(errors="backslashreplace")
     file_handler.setFormatter(formatter)
     root_logger.addHandler(file_handler)
 
@@ -49,6 +51,10 @@ def main():
     )
 
     args = parser.parse_args()
+
+    # A file name that the console cannot show, such as an emoji in cp949, must not stop a run halfway
+    if sys.stdout:  # None without a console, for example under pythonw
+        sys.stdout.reconfigure(errors="backslashreplace")
 
     log_file = Path(__file__).parent.parent / "logs" / "organizer.log"
     setup_logging(log_file)

@@ -224,6 +224,17 @@ class TestEdgeCases:
             mock_logger.warning.assert_called_once_with(f"Target directory {nonexistent} does not exist.")
             assert organizer.actions == []
     
+    def test_target_that_is_a_file(self, temp_dir):
+        """A file given by mistake is reported, not answered with a traceback."""
+        target = temp_dir / "report.pdf"
+        target.write_text("content")
+        organizer = FileOrganizer(target, dry_run=False)
+        
+        with patch('src.organizer.logger') as mock_logger:
+            organizer.scan_and_plan()
+            mock_logger.error.assert_called_once()
+            assert organizer.actions == []
+    
     def test_target_directory_with_no_read_permission(self, temp_dir):
         """Test behavior when target directory has no read permission."""
         # Create a subdirectory and remove read permission
@@ -233,6 +244,8 @@ class TestEdgeCases:
         
         # Remove read permission from subdir
         if os.name == 'posix':
+            if os.geteuid() == 0:
+                pytest.skip("root can read every folder.")
             subdir.chmod(0o000)
             try:
                 with patch('src.organizer.logger') as mock_logger:

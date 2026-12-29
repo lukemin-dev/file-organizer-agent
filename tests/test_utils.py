@@ -1,3 +1,4 @@
+import unicodedata
 import pytest
 from pathlib import Path
 from src.utils import get_category, get_unique_name
@@ -107,6 +108,15 @@ class TestGetUniqueName:
         result = get_unique_name(temp_dir, "test.txt")
         assert result == "test_1.txt"
     
+    def test_unique_name_unicode_forms(self, temp_dir):
+        """macOS treats a Korean name with composed or separate letters as the same file."""
+        composed = unicodedata.normalize("NFC", "보고서.pdf")
+        separate = unicodedata.normalize("NFD", "보고서.pdf")
+        (temp_dir / separate).write_text("content")
+
+        assert get_unique_name(temp_dir, composed) == unicodedata.normalize("NFC", "보고서_1.pdf")
+        assert get_unique_name(temp_dir / "missing", separate, {composed}) == unicodedata.normalize("NFD", "보고서_1.pdf")
+
     def test_unique_name_skips_names_taken_in_same_run(self, temp_dir):
         """Test that names already given to other files are not reused."""
         (temp_dir / "test.txt").write_text("content")

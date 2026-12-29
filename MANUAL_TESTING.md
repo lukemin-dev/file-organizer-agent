@@ -292,6 +292,7 @@ rm -f logs/*.log
 - .zip, .rar, .7z, .tar, .gz → Archives/
 - .py, .js, .html, .css, .java, .cpp, .c, .h → Code/
 - .csv, .xlsx, .xls, .json, .xml → Data/
+- .crdownload, .part (unfinished downloads) → not moved
 - Unknown extensions → Others/
 
 ### 6. Duplicate Filename Handling Test
