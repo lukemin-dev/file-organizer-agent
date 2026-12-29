@@ -16,6 +16,8 @@ This directory contains comprehensive tests for the Python file organizer progra
 
 ## Running Tests
 
+Run these from the top folder of the repository.
+
 ### Install Dependencies
 ```bash
 pip install -r requirements.txt
@@ -23,30 +25,30 @@ pip install -r requirements.txt
 
 ### Run All Tests
 ```bash
-pytest
+python -m pytest
 ```
 
 ### Run Specific Test Files
 ```bash
-pytest test_config.py
-pytest test_utils.py
-pytest test_organizer.py
-pytest test_main.py
-pytest test_undo.py
-pytest test_rules.py
-pytest test_integration.py
-pytest test_edge_cases.py
+python -m pytest tests/test_config.py
+python -m pytest tests/test_utils.py
+python -m pytest tests/test_organizer.py
+python -m pytest tests/test_main.py
+python -m pytest tests/test_undo.py
+python -m pytest tests/test_rules.py
+python -m pytest tests/test_integration.py
+python -m pytest tests/test_edge_cases.py
 ```
 
 ### Run with Coverage
 ```bash
 pip install pytest-cov
-pytest --cov=src --cov-report=html
+python -m pytest --cov=src --cov-report=html
 ```
 
 ### Run Tests Verbose
 ```bash
-pytest -v
+python -m pytest -v
 ```
 
 ## Test Categories

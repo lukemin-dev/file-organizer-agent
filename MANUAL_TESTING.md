@@ -25,6 +25,7 @@ This document outlines manual testing procedures to validate the file organizer 
    echo "Unknown content" > unknown.xyz
    echo "No extension content" > README
    echo "Hidden content" > .hidden
+   cd ..
    ```
 
 ## Test Cases
@@ -57,10 +58,10 @@ This document outlines manual testing procedures to validate the file organizer 
 **Steps:**
 1. Create sample files in ~/Downloads
 2. Run: `python -m src.main`
-3. Verify files in ~/Downloads are organized
+3. Check that the output lists the files in ~/Downloads
 
 **Expected Results:**
-- Files in ~/Downloads organized into categories
+- The plan for ~/Downloads is shown, and nothing moves without `--apply`
 
 ### 3. Logging Test
 
@@ -87,9 +88,9 @@ This document outlines manual testing procedures to validate the file organizer 
    ```
 2. Create a read-only file and try to organize:
    ```bash
-   echo "content" > readonly.pdf
-   chmod 444 readonly.pdf
-   python -m src.main --target . --apply
+   echo "content" > test_downloads/readonly.pdf
+   chmod 444 test_downloads/readonly.pdf
+   python -m src.main --target test_downloads --apply
    ```
 3. Try organizing an empty directory
 
@@ -100,11 +101,13 @@ This document outlines manual testing procedures to validate the file organizer 
 **Steps:**
 1. Create test files with different permissions:
    ```bash
+   cd test_downloads
    echo "content" > normal.pdf
    echo "content" > readonly.pdf && chmod 444 readonly.pdf
    echo "content" > executable.pdf && chmod 755 executable.pdf
+   cd ..
    ```
-2. Run organizer: `python -m src.main --target . --apply`
+2. Run organizer: `python -m src.main --target test_downloads --apply`
 3. Check logs for any permission-related errors
 4. Verify that accessible files are moved and inaccessible ones are handled gracefully
 
@@ -120,11 +123,11 @@ This document outlines manual testing procedures to validate the file organizer 
 **Steps:**
 1. Create many test files:
    ```bash
-   for i in {1..100}; do echo "content $i" > "file_$i.pdf"; done
+   for i in {1..100}; do echo "content $i" > "test_downloads/file_$i.pdf"; done
    ```
 2. Run organizer and measure time:
    ```bash
-   time python -m src.main --target . --apply
+   time python -m src.main --target test_downloads --apply
    ```
 3. Verify all files are organized correctly
 
@@ -201,31 +204,31 @@ This document outlines manual testing procedures to validate the file organizer 
 
 ### Running Unit Tests
 ```bash
-pytest tests/test_config.py -v
-pytest tests/test_utils.py -v
-pytest tests/test_organizer.py -v
-pytest tests/test_main.py -v
+python -m pytest tests/test_config.py -v
+python -m pytest tests/test_utils.py -v
+python -m pytest tests/test_organizer.py -v
+python -m pytest tests/test_main.py -v
 ```
 
 ### Running Integration Tests
 ```bash
-pytest tests/test_integration.py -v
+python -m pytest tests/test_integration.py -v
 ```
 
 ### Running Edge Case Tests
 ```bash
-pytest tests/test_edge_cases.py -v
+python -m pytest tests/test_edge_cases.py -v
 ```
 
 ### Running All Tests
 ```bash
-pytest
+python -m pytest
 ```
 
 ### Running Tests with Coverage
 ```bash
 pip install pytest-cov
-pytest --cov=src --cov-report=html
+python -m pytest --cov=src --cov-report=html
 open htmlcov/index.html
 ```
 
@@ -300,25 +303,24 @@ rm -f logs/*.log
 **Objective:** Verify duplicate filenames are handled with unique names.
 
 **Steps:**
-1. Create two files with same name but different extensions that go to same category
-2. Or create files that would result in same target path
-3. Run organizer
-4. Check files get unique names like `filename_1.ext`
+1. Create `report.pdf` and run organizer with `--apply`
+2. Create another `report.pdf` and run it again
+3. Check that the second file is `PDF/report_1.pdf` and the first one is unchanged
 
 **Expected Results:**
 - No filename conflicts, unique names assigned
 
 ### 7. Hidden Files Test
 
-**Objective:** Verify hidden files (starting with .) are handled correctly.
+**Objective:** Verify hidden files (starting with .) are left alone.
 
 **Steps:**
 1. Create hidden files: `.hidden.txt`, `.config`
 2. Run organizer
-3. Check hidden files are categorized and moved appropriately
+3. Check that the hidden files are still in the same place
 
 **Expected Results:**
-- Hidden files processed same as regular files
+- Hidden files are not moved
 
 ### 8. Permission Test
 
@@ -372,20 +374,20 @@ rm -f logs/*.log
 
 Run all tests:
 ```bash
-pytest
+python -m pytest
 ```
 
 Run specific test categories:
 ```bash
-pytest tests/test_unit.py
-pytest tests/test_integration.py
-pytest tests/test_edge_cases.py
+python -m pytest tests/test_organizer.py
+python -m pytest tests/test_integration.py
+python -m pytest tests/test_edge_cases.py
 ```
 
 Run with coverage:
 ```bash
 pip install pytest-cov
-pytest --cov=src --cov-report=html
+python -m pytest --cov=src --cov-report=html
 ```
 
 ## Performance Benchmarks
