@@ -1,8 +1,9 @@
 import json
 import logging
 import os
+import signal
 from pathlib import Path
-from typing import List, Tuple
+from typing import Iterable, Iterator, List, Tuple
 from src.utils import is_plain_name
 
 logger = logging.getLogger(__name__)
@@ -12,6 +13,21 @@ RECORD_NAME = ".file-organizer-undo.jsonl"
 
 # Original path, current path, and whether the run made the folder of the current path
 Move = Tuple[Path, Path, bool]
+
+def until_ctrl_c(items: Iterable) -> Iterator:
+    """Go through items, and let Ctrl+C stop between two of them, not in the middle of one.
+
+    In the middle, a file may already have moved while the record does not say so yet.
+    """
+    pressed = []
+    old_handler = signal.signal(signal.SIGINT, lambda *_: pressed.append(True))
+    try:
+        for item in items:
+            if pressed:
+                raise KeyboardInterrupt
+            yield item
+    finally:
+        signal.signal(signal.SIGINT, old_handler)
 
 def _to_lines(moves: List[Move]) -> str:
     """One line for each move: [old name, folder, new name, folder is new]."""
@@ -70,7 +86,7 @@ def undo_last_run(target_dir: Path, dry_run: bool = True) -> None:
 
     left = list(moves)
     try:
-        for move in moves:
+        for move in until_ctrl_c(moves):
             original, current, _ = move
             if _put_back(original, current, dry_run):
                 left.remove(move)

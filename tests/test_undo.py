@@ -1,5 +1,6 @@
 import errno
 import io
+import signal
 import pytest
 from pathlib import Path
 from unittest.mock import patch
@@ -24,6 +25,13 @@ def contents(folder):
 def folders(folder):
     """List the names of the folders directly inside."""
     return sorted(path.name for path in folder.iterdir() if path.is_dir())
+
+real_rename = Path.rename
+
+def rename_and_press_ctrl_c(self, target):
+    """Move the file, and let Ctrl+C arrive before the program can do anything else."""
+    real_rename(self, target)
+    signal.getsignal(signal.SIGINT)(signal.SIGINT, None)
 
 class TestUndo:
     def test_undo_puts_every_file_back(self, sample_files):
@@ -180,6 +188,20 @@ class TestUndo:
         run(temp_dir, "--undo", "--apply")
         assert contents(temp_dir) == before
 
+    def test_ctrl_c_right_after_a_move_does_not_lose_the_record(self, temp_dir):
+        """The file has already moved, so undo has to know about it."""
+        for name in ["a.pdf", "b.pdf", "c.pdf"]:
+            (temp_dir / name).write_text(name)
+        before = contents(temp_dir)
+
+        with patch.object(Path, "rename", rename_and_press_ctrl_c):
+            with pytest.raises(KeyboardInterrupt):
+                run(temp_dir, "--apply")
+        assert len(list((temp_dir / "PDF").iterdir())) == 1
+
+        run(temp_dir, "--undo", "--apply")
+        assert contents(temp_dir) == before
+
     def test_a_run_stops_when_it_cannot_be_recorded(self, temp_dir, capsys):
         """Nothing is moved if it could not be undone, for example on a full disk."""
         (temp_dir / "report.pdf").write_text("report")
@@ -285,6 +307,24 @@ class TestUndo:
         run(temp_dir, "--undo", "--apply")
         assert "Skipped" not in capsys.readouterr().out
         assert contents(temp_dir) == before
+
+    def test_ctrl_c_right_after_putting_a_file_back(self, temp_dir, capsys):
+        """The file is back, so the next undo must not report it as gone and keep the folder."""
+        for name in ["a.pdf", "b.pdf", "c.pdf"]:
+            (temp_dir / name).write_text(name)
+        before = contents(temp_dir)
+        run(temp_dir, "--apply")
+
+        with patch.object(Path, "rename", rename_and_press_ctrl_c):
+            with pytest.raises(KeyboardInterrupt):
+                run(temp_dir, "--undo", "--apply")
+        assert len(list((temp_dir / "PDF").iterdir())) == 2
+
+        capsys.readouterr()
+        run(temp_dir, "--undo", "--apply")
+        assert "Skipped" not in capsys.readouterr().out
+        assert contents(temp_dir) == before
+        assert folders(temp_dir) == []
 
     def test_undo_puts_a_link_back(self, temp_dir):
         """A relative link points nowhere from the new folder, but it is still there."""

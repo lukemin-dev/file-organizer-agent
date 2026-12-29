@@ -4,7 +4,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import DefaultDict, Dict, List, Set, Tuple
 from src.config import CATEGORIES, UNFINISHED_DOWNLOADS
-from src.undo import save_moves
+from src.undo import save_moves, until_ctrl_c
 from src.utils import get_category, get_unique_name
 
 logger = logging.getLogger(__name__)
@@ -61,7 +61,7 @@ class FileOrganizer:
         moved = 0
         failed = 0
         new_folders = set()
-        for source, destination in self.actions:
+        for source, destination in until_ctrl_c(self.actions):
             if self.dry_run:
                 logger.info(f"DRY RUN: Would move {source} to {destination}")
                 print(f"Would move {source.name} to {destination.parent.name}/{destination.name}")
