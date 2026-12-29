@@ -33,6 +33,22 @@ class TestSetupLogging:
                 handler.close()
                 root_logger.removeHandler(handler)
 
+    def test_a_name_that_the_log_file_cannot_hold_is_still_logged(self, temp_dir):
+        """An emoji in cp949 is like this, and on Linux a name from an old Korean zip file."""
+        import logging
+        root_logger = logging.getLogger()
+        handlers_before = list(root_logger.handlers)
+        log_file = temp_dir / "test.log"
+        setup_logging(log_file)
+
+        root_logger.info("Moved \udcba.pdf")
+
+        for handler in list(root_logger.handlers):
+            if handler not in handlers_before:
+                handler.close()
+                root_logger.removeHandler(handler)
+        assert "Moved \\udcba.pdf" in log_file.read_text()
+
 class TestMain:
     def test_main_default_args(self, temp_dir):
         """Test main with default arguments."""
