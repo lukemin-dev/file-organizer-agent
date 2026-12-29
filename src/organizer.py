@@ -29,8 +29,9 @@ class FileOrganizer:
             for file_path in self.target_dir.iterdir():
                 if file_path.is_file() and not file_path.name.startswith('.'):
                     self._plan_file_move(file_path)
-        except PermissionError:
-            logger.error(f"Permission denied accessing directory {self.target_dir}")
+        except OSError as error:
+            # For example no permission, or a file was given instead of a folder
+            logger.error(f"Could not read directory {self.target_dir}: {error}")
             return
 
         # A file called Docs is in the way of the folder Docs, so such files have to move first
