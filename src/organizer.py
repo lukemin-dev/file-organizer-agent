@@ -4,7 +4,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import DefaultDict, Dict, List, Set, Tuple
 from src.config import CATEGORIES, UNFINISHED_DOWNLOADS
-from src.undo import save_moves, until_ctrl_c
+from src.undo import put_back, save_moves, until_ctrl_c
 from src.utils import get_category, get_unique_name
 
 logger = logging.getLogger(__name__)
@@ -90,9 +90,9 @@ class FileOrganizer:
                 save_moves(self.target_dir, [move], append=moved > 0)
             except OSError as error:
                 # Without a record this file could not be undone later, so put it back and stop
-                destination.rename(source)
                 logger.error(f"Stopped, because the undo record could not be written: {error}")
                 print(f"Stopped, because the undo record could not be written: {error}")
+                put_back(source, destination, dry_run=False)
                 break
 
             moved += 1

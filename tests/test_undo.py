@@ -213,6 +213,20 @@ class TestUndo:
         assert "Stopped, because the undo record could not be written" in capsys.readouterr().out
         assert contents(temp_dir) == {"report.pdf": "report", "table.csv": "table"}
 
+    def test_a_stopped_run_does_not_overwrite_when_it_puts_the_file_back(self, temp_dir, capsys):
+        """A new file may already have the old name by then."""
+        (temp_dir / "report.pdf").write_text("sorted")
+
+        def fail(*args, **kwargs):
+            (temp_dir / "report.pdf").write_text("downloaded meanwhile")
+            raise OSError(errno.ENOSPC, "No space left on device")
+
+        with patch("src.organizer.save_moves", fail):
+            run(temp_dir, "--apply")
+
+        assert contents(temp_dir) == {"PDF/report.pdf": "sorted", "report.pdf": "downloaded meanwhile"}
+        assert "Skipped PDF/report.pdf: report.pdf already exists" in capsys.readouterr().out
+
     @pytest.mark.parametrize("room", [10, 100])
     def test_a_full_disk_does_not_damage_the_record(self, temp_dir, capsys, room):
         """A line that was only half written must not block undoing the moves before it."""

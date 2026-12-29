@@ -88,7 +88,7 @@ def undo_last_run(target_dir: Path, dry_run: bool = True) -> None:
     try:
         for move in until_ctrl_c(moves):
             original, current, _ = move
-            if _put_back(original, current, dry_run):
+            if put_back(original, current, dry_run):
                 left.remove(move)
     finally:
         # What is left stays in the record, also after Ctrl+C, so undo can be run again
@@ -105,7 +105,7 @@ def undo_last_run(target_dir: Path, dry_run: bool = True) -> None:
                 (target_dir / RECORD_NAME).unlink()
         _remove_new_folders(moves, left, dry_run)
 
-def _put_back(original: Path, current: Path, dry_run: bool) -> bool:
+def put_back(original: Path, current: Path, dry_run: bool) -> bool:
     """Move one file back. Returns False if it had to be skipped."""
     name = f"{current.parent.name}/{current.name}"
     try:
