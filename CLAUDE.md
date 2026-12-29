@@ -38,4 +38,3 @@ python -m pytest
 - 링크는 `exists()`가 아니라 `lexists()`로 찾는다. 상대 경로 링크는 옮기면 끊어진다.
 - root는 모든 폴더를 읽을 수 있어서 `test_target_directory_with_no_read_permission`을 건너뛴다.
 - 실행할 때마다 저장소의 `logs/organizer.log`에 쓴다. 테스트에서는 `setup_logging`을 patch한다.
-- `.agent/`는 외부에서 가져온 에이전트 자료이며 제품 코드가 아니다.
